@@ -11,13 +11,14 @@ from .BalatroDecks import deck_id_to_name, challenge_id_to_name
 
 class Goal(Choice):
     """Goal for this play through
-        Beat Decks: Win with the specified amount of Decks 
+        Beat Decks: Win with the specified amount of Decks
         Unlock Jokers: Unlock the specified amount of Jokers
         Beat Ante: Beat the specified Ante (can be higher than 8)
         Beat Decks on Stake: Win with the specified amount of Decks on the specified Stake (or harder)
         Win with Jokers on Stake: Win with the specified amount of Jokers on the specified Stake (or harder)
         Beat Unique Decks: Win using the required number of unique Deck and Stake combinations
-        Clear Challenges: Complete a set amount of challenges              
+        Clear Challenges: Complete a set amount of challenges
+        Beat AP Deck: Win with a deck finetuned for Archipelago
     """
     internal_name = "goal"
     display_name = "Goal"
@@ -28,6 +29,7 @@ class Goal(Choice):
     option_win_with_jokers_on_stake = 4
     option_beat_unique_decks = 5
     option_clear_challenges = 6
+    option_beat_apdeck = 7
     default = option_beat_decks
 
 
@@ -39,6 +41,15 @@ class DecksToWin(Range):
     range_start = 1
     range_end = 15
     default = 4
+
+class JokersLocked(Range):
+    """If your goal is 'Beat AP Deck', specify the number of jokers that are locked from the start.
+    If your goal isn't "Beat AP Deck", you can ignore this setting"""
+    internal_name = "jokers_locked"
+    display_name = "Jokers Locked"
+    range_start = 0
+    range_end = 150
+    default = 75
 
 
 class JokerGoal(Range):
@@ -309,8 +320,8 @@ class ChallengeUnlockMode(Choice):
 
 
 class JokerBundles(Toggle):
-    """Rather than handling each joker as an individual item, you can group them into bundles for quicker progress 
-    and fewer items to manage in the world. When enabled, all 150 jokers will be placed into randomly generated bundles. 
+    """Rather than handling each joker as an individual item, you can group them into bundles for quicker progress
+    and fewer items to manage in the world. When enabled, all 150 jokers will be placed into randomly generated bundles.
     You can also specify the size of these joker bundles"""
     internal_name = "joker_bundles"
     display_name = "Joker Bundles"
@@ -336,7 +347,7 @@ class RemoveOrDebuffJokers(Toggle):
 
 
 class TarotBundle(Choice):
-    """Instead of making every tarot card an individual item, you have the option to put them all in one bundle, 
+    """Instead of making every tarot card an individual item, you have the option to put them all in one bundle,
     that gets placed in the world.
     There is also the possibility to make custom bundles (experimental)."""
     internal_name = "tarot_bundle"
@@ -347,8 +358,8 @@ class TarotBundle(Choice):
 
 
 class CustomTarotBundles(OptionSet):
-    """Only fuck with this if you really want to. You can define up to 5 custom bundles. You have to 
-    include every tarot, otherwise it won't work (there is no proper check for this so PLEASE double or triple check yourself). 
+    """Only fuck with this if you really want to. You can define up to 5 custom bundles. You have to
+    include every tarot, otherwise it won't work (there is no proper check for this so PLEASE double or triple check yourself).
     If you have Number of AP consumable items set to greater than 1 you also
     must include the "Archipelago Tarot". Here is a list of all Tarot cards https://balatrogame.fandom.com/wiki/Tarot_Cards.
     The Syntax of this is the following: ['The Fool;The Magician;The High Priestess;The Empress;The Emperor', ...] where the bundles are separated by the commas.
@@ -361,7 +372,7 @@ class CustomTarotBundles(OptionSet):
 
 
 class PlanetBundle(Choice):
-    """Instead of making every planet card an individual item, you have the option to put them all in one bundle, 
+    """Instead of making every planet card an individual item, you have the option to put them all in one bundle,
     that gets placed in the world.
     There is also the possibility to make custom bundles (experimental)."""
     internal_name = "planet_bundle"
@@ -372,7 +383,7 @@ class PlanetBundle(Choice):
 
 
 class CustomPlanetBundles(OptionSet):
-    """Only fuck with this if you really want to. You can define up to 5 custom bundles. You have to 
+    """Only fuck with this if you really want to. You can define up to 5 custom bundles. You have to
     include every planet, otherwise it won't work. If you have Number of AP consumable items set to greater than 1 you also
     must include the "Archipelago Belt". Here is a list of all Planet cards https://balatrogame.fandom.com/wiki/Planet_Cards.
     For the Syntax refer to Custom Tarot Bundles, it's the same here."""
@@ -382,7 +393,7 @@ class CustomPlanetBundles(OptionSet):
 
 
 class SpectralBundle(Choice):
-    """Instead of making every spectral card an individual item, you have the option to put them all in one bundle, 
+    """Instead of making every spectral card an individual item, you have the option to put them all in one bundle,
     that gets placed in the world.
     There is also the possibility to make custom bundles (experimental)."""
     internal_name = "spectral_bundle"
@@ -393,7 +404,7 @@ class SpectralBundle(Choice):
 
 
 class CustomSpectralBundles(OptionSet):
-    """Only fuck with this if you really want to. You can define up to 5 custom bundles. You have to 
+    """Only fuck with this if you really want to. You can define up to 5 custom bundles. You have to
     include every spectral, otherwise it won't work. If you have Number of AP consumable items set to greater than 1 you also
     must include the "Archipelago Spectral". Here is a list of all Planet cards https://balatrogame.fandom.com/wiki/Spectral_Cards.
     For the Syntax refer to Custom Tarot Bundles, it's the same here."""
@@ -428,7 +439,7 @@ class FillerJokers(OptionSet):
     Valid Jokers:
         "Abstract Joker"
         "Acrobat"
-        "Ancient Joker" 
+        "Ancient Joker"
         "....."
 
         for a full list go to https://balatrogame.fandom.com/wiki/Category:Jokers
@@ -464,7 +475,7 @@ class OpFillerAmount(Range):
 
 class ShopItems(Range):
     """Number of AP Items that will be buyable as vouchers in the shop at each included Stake.
-    So for example if you include 3 Stakes and set this option to 11, then there 
+    So for example if you include 3 Stakes and set this option to 11, then there
     will be 33 findable Shop Items in your game."""
     internal_name = "shop_items"
     display_name = "Number of AP shop Items"
@@ -560,6 +571,9 @@ class BalatroOptions(PerGameCommonOptions):
     required_stake_for_goal: RequiredStakeForGoal
     unique_deck_win_goal: UniqueDeckWins
     number_of_challenges_for_goal: ChallengesForGoal
+
+    # ap deck
+    jokers_locked: JokersLocked
 
     # decks
     include_decks_mode: IncludeDecksMode

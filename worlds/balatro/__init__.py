@@ -4,8 +4,9 @@ from typing import Any, Dict, List, Union
 
 from BaseClasses import ItemClassification, Region, Tutorial, LocationProgressType, CollectionState
 from ..AutoWorld import WebWorld, World
+from Utils import visualize_regions
 from .Items import item_name_to_id, item_id_to_name, item_table, is_joker, is_joker_bundle, jokers, decks, \
-    joker_bundles, offset, ItemData, BalatroItem, \
+    joker_bundles, poker_hands, offset, ItemData, BalatroItem, \
     is_deck, is_progression, is_useful, is_bundle, tarots, planets, vouchers, spectrals, is_voucher, is_booster, \
     is_stake, is_stake_per_deck, \
     stake_to_number, number_to_stake, is_tarot, is_planet, is_spectral, item_groups, is_challenge_unlock, \
@@ -44,7 +45,7 @@ class BalatroWebWorld(WebWorld):
 class BalatroWorld(World):
     """
     Balatro is a poker-themed roguelike deck-building video game developed by LocalThunk.
-    In the game, players play poker hands to score points and defeat "blinds", while improving their deck and purchasing joker cards with a variety of effects. 
+    In the game, players play poker hands to score points and defeat "blinds", while improving their deck and purchasing joker cards with a variety of effects.
     Source: https://en.wikipedia.org/wiki/Balatro_(video_game)
     """
     game = "Balatro"
@@ -184,58 +185,63 @@ class BalatroWorld(World):
 
             return result
 
+        # Add at least one progression item early for AP Deck
+        if self.options.goal.value == Goal.option_beat_apdeck:
+            self.multiworld.local_early_items[self.player][self.random.choice(
+                ["Pair", "Two Pair", "Straight", "Flush", "Three of a Kind", "Full House", "AP Deck Hand"])] = 1
         # Consumable Bundles
-        if self.options.tarot_bundle == TarotBundle.option_custom_bundles:
-            if len(self.options.custom_tarot_bundles.value) == 0:
-                raise OptionError(
-                    "No Custom Tarots Specified. To avoid this turn off custom tarot bundles")
+        else:
+            if self.options.tarot_bundle == TarotBundle.option_custom_bundles:
+                if len(self.options.custom_tarot_bundles.value) == 0:
+                    raise OptionError(
+                        "No Custom Tarots Specified. To avoid this turn off custom tarot bundles")
 
-            if len(self.options.custom_tarot_bundles.value) > 5:
-                raise OptionError("Too many custom Tarot Bundles specified.")
+                if len(self.options.custom_tarot_bundles.value) > 5:
+                    raise OptionError("Too many custom Tarot Bundles specified.")
 
-            self.tarot_bundles = get_bundles_from_option(
-                self.options.custom_tarot_bundles.value)
-            for index, value in enumerate(self.tarot_bundles):
-                if value.__contains__(item_name_to_id["Archipelago Tarot"]):
-                    self.bundle_with_custom_tarot = "Tarot Bundle " + \
-                                                    str(index + 1)
+                self.tarot_bundles = get_bundles_from_option(
+                    self.options.custom_tarot_bundles.value)
+                for index, value in enumerate(self.tarot_bundles):
+                    if value.__contains__(item_name_to_id["Archipelago Tarot"]):
+                        self.bundle_with_custom_tarot = "Tarot Bundle " + \
+                                                        str(index + 1)
 
-        if self.options.planet_bundle == PlanetBundle.option_custom_bundles:
-            if len(self.options.custom_planet_bundles.value) == 0:
-                raise OptionError(
-                    "No Custom Planets Specified. To avoid this turn off custom planet bundles")
+            if self.options.planet_bundle == PlanetBundle.option_custom_bundles:
+                if len(self.options.custom_planet_bundles.value) == 0:
+                    raise OptionError(
+                        "No Custom Planets Specified. To avoid this turn off custom planet bundles")
 
-            if len(self.options.custom_planet_bundles.value) > 5:
-                raise OptionError("Too many custom Planet Bundles specified.")
+                if len(self.options.custom_planet_bundles.value) > 5:
+                    raise OptionError("Too many custom Planet Bundles specified.")
 
-            self.planet_bundles = get_bundles_from_option(
-                self.options.custom_planet_bundles.value)
-            for index, value in enumerate(self.planet_bundles):
-                if value.__contains__(item_name_to_id["Archipelago Belt"]):
-                    self.bundle_with_custom_planet = "Planet Bundle " + \
-                                                     str(index + 1)
+                self.planet_bundles = get_bundles_from_option(
+                    self.options.custom_planet_bundles.value)
+                for index, value in enumerate(self.planet_bundles):
+                    if value.__contains__(item_name_to_id["Archipelago Belt"]):
+                        self.bundle_with_custom_planet = "Planet Bundle " + \
+                                                        str(index + 1)
 
-        if self.options.spectral_bundle == SpectralBundle.option_custom_bundles:
-            if len(self.options.custom_spectral_bundles.value) == 0:
-                raise OptionError(
-                    "No Custom Spectrals Specified. To avoid this turn off custom spectral bundles")
+            if self.options.spectral_bundle == SpectralBundle.option_custom_bundles:
+                if len(self.options.custom_spectral_bundles.value) == 0:
+                    raise OptionError(
+                        "No Custom Spectrals Specified. To avoid this turn off custom spectral bundles")
 
-            if len(self.options.custom_spectral_bundles.value) > 5:
-                raise OptionError(
-                    "Too many custom Spectral Bundles specified.")
+                if len(self.options.custom_spectral_bundles.value) > 5:
+                    raise OptionError(
+                        "Too many custom Spectral Bundles specified.")
 
-            self.spectral_bundles = get_bundles_from_option(
-                self.options.custom_spectral_bundles.value)
-            for index, value in enumerate(self.spectral_bundles):
-                if value.__contains__(item_name_to_id["Archipelago Spectral"]):
-                    self.bundle_with_custom_spectral = "Spectral Bundle " + \
-                                                       str(index + 1)
+                self.spectral_bundles = get_bundles_from_option(
+                    self.options.custom_spectral_bundles.value)
+                for index, value in enumerate(self.spectral_bundles):
+                    if value.__contains__(item_name_to_id["Archipelago Spectral"]):
+                        self.bundle_with_custom_spectral = "Spectral Bundle " + \
+                                                        str(index + 1)
 
-        # make consumable pool accessible as soon as possible
-        self.multiworld.local_early_items[self.player][self.random.choice(
-            ["Archipelago Tarot", "Archipelago Belt"])] = 1
-        self.multiworld.local_early_items[self.player][self.random.choice(
-            [self.bundle_with_custom_tarot, self.bundle_with_custom_planet])] = 1
+            # make consumable pool accessible as soon as possible
+            self.multiworld.local_early_items[self.player][self.random.choice(
+                ["Archipelago Tarot", "Archipelago Belt"])] = 1
+            self.multiworld.local_early_items[self.player][self.random.choice(
+                [self.bundle_with_custom_tarot, self.bundle_with_custom_planet])] = 1
 
     def create_items(self):
         decks_to_unlock = self.options.decks_unlocked_from_start.value
@@ -282,6 +288,38 @@ class BalatroWorld(World):
                     self.multiworld.push_precollected(preCollected_stake)
                     excludedItems[stake_name] = stake_data
 
+        # AP Deck
+        if (self.options.goal.value == Goal.option_beat_apdeck):
+            self.multiworld.push_precollected(
+                self.create_item("High Card", ItemClassification.progression)
+            )
+
+            # Have some jokers unlocked from the start
+            if (self.options.jokers_locked.value != self.options.jokers_locked.range_end):
+                jokers_to_unlock = self.options.jokers_locked.range_end - self.options.jokers_locked.value
+
+                # get all jokers
+                joker_table: Dict[str, ItemData] = {}
+                for item in item_table:
+                    if is_joker(item):
+                        joker_table[item] = item_table[item]
+
+                joker_table = list(joker_table.items())
+
+                while jokers_to_unlock >= 0:
+                    joker = self.random.choice(joker_table)
+                    joker_name = joker[0]
+                    joker_data = joker[1]
+                    preCollected_item = self.create_item(
+                        joker_name, ItemClassification.progression)
+                    self.multiworld.push_precollected(preCollected_item)
+                    excludedItems[joker_name] = joker_data
+                    joker_table.remove(joker)
+                    jokers_to_unlock -= 1
+
+
+                print(item_table)
+
         self.itempool = []
         for item_name in item_table:
 
@@ -300,47 +338,53 @@ class BalatroWorld(World):
             if is_deck(item_name) and not item_name in self.playable_decks:
                 continue
 
-            if self.options.tarot_bundle != TarotBundle.option_one_bundle and item_name == "Tarot Bundle":
-                continue
+            if self.options.goal.value == Goal.option_beat_apdeck:
+                if (is_tarot(item_name) or is_booster(item_name) or is_voucher(item_name) or is_spectral(item_name) or is_planet(item_name) or item_name.startswith("Tarot Bundle") or item_name.startswith("Planet Bundle") or item_name.startswith("Spectral Bundle")):
+                    self.create_item(item_name, ItemClassification.progression)
+                    self.multiworld.push_precollected(preCollected_item)
+                    continue
+            else:
+                if self.options.tarot_bundle != TarotBundle.option_one_bundle and item_name == "Tarot Bundle":
+                    continue
 
-            if self.options.tarot_bundle != TarotBundle.option_individual and is_tarot(item_name):
-                continue
+                if self.options.tarot_bundle != TarotBundle.option_individual and is_tarot(item_name):
+                    continue
 
-            if (self.options.tarot_bundle != TarotBundle.option_custom_bundles and item_name.startswith(
-                    "Tarot Bundle ")):
-                continue
+                if (self.options.tarot_bundle != TarotBundle.option_custom_bundles and item_name.startswith(
+                        "Tarot Bundle ")):
+                    continue
 
-            if (self.options.tarot_bundle == TarotBundle.option_custom_bundles and item_name.startswith(
-                    "Tarot Bundle ") and item_name_to_id[item_name] - offset - 373 > len(self.tarot_bundles)):
-                continue
+                if (self.options.tarot_bundle == TarotBundle.option_custom_bundles and item_name.startswith(
+                        "Tarot Bundle ") and item_name_to_id[item_name] - offset - 373 > len(self.tarot_bundles)):
+                    continue
 
-            if self.options.planet_bundle != PlanetBundle.option_one_bundle and item_name == "Planet Bundle":
-                continue
+                if self.options.planet_bundle != PlanetBundle.option_one_bundle and item_name == "Planet Bundle":
+                    continue
 
-            if self.options.planet_bundle != PlanetBundle.option_individual and is_planet(item_name):
-                continue
+                if self.options.planet_bundle != PlanetBundle.option_individual and is_planet(item_name):
+                    continue
 
-            if (self.options.planet_bundle != PlanetBundle.option_custom_bundles and item_name.startswith(
-                    "Planet Bundle ")):
-                continue
+                if (self.options.planet_bundle != PlanetBundle.option_custom_bundles and item_name.startswith(
+                        "Planet Bundle ")):
+                    continue
 
-            if (self.options.planet_bundle == PlanetBundle.option_custom_bundles and item_name.startswith(
-                    "Planet Bundle ") and item_name_to_id[item_name] - offset - 378 > len(self.planet_bundles)):
-                continue
+                if (self.options.planet_bundle == PlanetBundle.option_custom_bundles and item_name.startswith(
+                        "Planet Bundle ") and item_name_to_id[item_name] - offset - 378 > len(self.planet_bundles)):
+                    continue
 
-            if self.options.spectral_bundle != SpectralBundle.option_one_bundle and item_name == "Spectral Bundle":
-                continue
+                if self.options.spectral_bundle != SpectralBundle.option_one_bundle and item_name == "Spectral Bundle":
+                    continue
 
-            if self.options.spectral_bundle != SpectralBundle.option_individual and is_spectral(item_name):
-                continue
+                if self.options.spectral_bundle != SpectralBundle.option_individual and is_spectral(item_name):
+                    continue
 
-            if (self.options.spectral_bundle != SpectralBundle.option_custom_bundles and item_name.startswith(
-                    "Spectral Bundle ")):
-                continue
+                if (self.options.spectral_bundle != SpectralBundle.option_custom_bundles and item_name.startswith(
+                        "Spectral Bundle ")):
+                    continue
 
-            if (self.options.spectral_bundle == SpectralBundle.option_custom_bundles and item_name.startswith(
-                    "Spectral Bundle ") and item_name_to_id[item_name] - offset - 383 > len(self.spectral_bundles)):
-                continue
+                if (self.options.spectral_bundle == SpectralBundle.option_custom_bundles and item_name.startswith(
+                        "Spectral Bundle ") and item_name_to_id[item_name] - offset - 383 > len(self.spectral_bundles)):
+                    continue
 
             if self.options.joker_bundles and is_joker(item_name):
                 continue
@@ -385,6 +429,18 @@ class BalatroWorld(World):
                 # add import license as many times as requested in the yaml
                 if is_import_license(item_name):
                     for _ in range(self.options.import_licenses.value):
+                        self.itempool.append(
+                            self.create_item(item_name, classification))
+                elif item_name == "AP Deck Hand" or item_name == "AP Deck Discard" or item_name == "AP Deck Joker slot":
+                    for _ in range(6):
+                        self.itempool.append(
+                            self.create_item(item_name, classification))
+                elif item_name == "AP Deck Money":
+                    for _ in range(20):
+                        self.itempool.append(
+                            self.create_item(item_name, classification))
+                elif item_name == "AP Deck Cards":
+                    for _ in range(10):
                         self.itempool.append(
                             self.create_item(item_name, classification))
                 else:
@@ -565,25 +621,49 @@ class BalatroWorld(World):
 
                         new_location.progress_type = LocationProgressType.DEFAULT
 
-                        # to make life easier for players require some jokers to be found to beat ante 2 and up!
-                        if ante >= 2:
-                            add_rule(new_location, lambda state, _ante3_=ante: state.has_from_list(list(jokers.values(
-                            )), self.player, min(5 + _ante3_ * 5, prog_jokers)) or state.has_from_list(
-                                list(joker_bundles.values()),
-                                self.player, round(
-                                    (_ante3_ * 10) / self.options.joker_bundle_size.value)))
-                            add_rule(new_location, lambda state: state.has_from_list(
-                                list(['Buffoon Pack']), self.player, 1))
 
-                        # limit later stakes to "require" jokers so progression is distributed better
+                        # previous ante must be 'discovered' before next ante is in logic
+                        ### SHOULD NOT BE NECESSARY - PREFER CALCULATION BASED ON OWNED ITEMS
+                        # if (ante >= 2):
+                        #     add_rule(new_location, lambda state: state.can_reach_location(deck_name + " Ante " + str(ante - 1) + " " + str(stake) + " Boss Blind"), self.player)
 
-                        if ante > 2:
-                            add_rule(new_location, lambda state, _stake2_=stake:
-                            (state.has_from_list(list(joker_bundles.values()), self.player,
-                                                 round((_stake2_ * 10) / self.options.joker_bundle_size.value))
-                             or state.has_from_list(list(jokers.values()), self.player,
-                                                    min((_stake2_ - 2) * 6, prog_jokers)))
-                            and state.has_from_list(list(vouchers.values()), self.player, _stake2_ - 2))
+                        # special rules for the first two antes of the AP deck as you may get stuck without any progression
+                        if str(location).startswith("Archipelago Deck"):
+                            if ante == 1:
+                                basic_poker_hands = ["Pair", "Two Pair", "Straight", "Flush", "Three of a Kind", "Full House"]
+                                if blind == "Small Blind":
+                                    add_rule(new_location, lambda state:
+                                             state.has_from_list(basic_poker_hands, self.player, 1)
+                                             or state.has("AP Deck Hand", self.player, 2)
+                                             or (state.has("AP Deck Hand", self.player, 1) and state.has("AP Deck Cards", self.player, 1))
+                                    )
+                                elif blind == "Big Blind" or blind == "Boss Blind":
+                                    add_rule(new_location, lambda state:
+                                             state.has_from_list(basic_poker_hands, self.player, 1)
+                                             or state.has("AP Deck Hand", self.player, 3)
+                                    )
+                            elif ante >= 3:
+                                add_rule(new_location, lambda state: state.has("AP Deck Discard", self.player, 1))
+                        else:
+                            # to make life easier for players require some jokers to be found to beat ante 2 and up!
+                            if ante >= 2:
+                                add_rule(new_location, lambda state, _ante3_=ante: state.has_from_list(list(jokers.values(
+                                )), self.player, min(5 + _ante3_ * 5, prog_jokers)) or state.has_from_list(
+                                    list(joker_bundles.values()),
+                                    self.player, round(
+                                        (_ante3_ * 10) / self.options.joker_bundle_size.value)))
+                                add_rule(new_location, lambda state: state.has_from_list(
+                                    list(['Buffoon Pack']), self.player, 1))
+
+                            # limit later stakes to "require" jokers so progression is distributed better
+
+                            if ante > 2:
+                                add_rule(new_location, lambda state, _stake2_=stake:
+                                (state.has_from_list(list(joker_bundles.values()), self.player,
+                                                    round((_stake2_ * 10) / self.options.joker_bundle_size.value))
+                                or state.has_from_list(list(jokers.values()), self.player,
+                                                        min((_stake2_ - 2) * 6, prog_jokers)))
+                                and state.has_from_list(list(vouchers.values()), self.player, _stake2_ - 2))
 
                         if self.options.stake_unlock_mode == StakeUnlockMode.option_linear or self.options.stake_unlock_mode == StakeUnlockMode.option_vanilla:
                             if number_to_stake[stake] in self.playable_stakes:
@@ -591,7 +671,7 @@ class BalatroWorld(World):
                                     number_to_stake[stake])
                                 if index != 0:
                                     add_rule(new_location, lambda state, _deck_name_=deck_name,
-                                                                  _index_=index: state.can_reach_location(
+                                                                _index_=index: state.can_reach_location(
                                         _deck_name_ + " Ante 8 " + self.playable_stakes[_index_ - 1] + " Boss Blind",
                                         self.player))
                         elif self.options.stake_unlock_mode == StakeUnlockMode.option_stake_as_item:
@@ -632,72 +712,89 @@ class BalatroWorld(World):
                                  deck is None or element.deck == deck)])
 
         # Shop Region
-        for location in balatro_location_name_to_id:
-            if str(location).startswith("Shop Item"):
-                self.shop_locations[balatro_location_name_to_id[location]] = location
-
-        for i in [stake_to_number.get(key) for key in self.playable_stakes]:
-            stake = int(i)
-            shop_region = Region(
-                "Shop " + number_to_stake.get(stake), self.player, self.multiworld)
-            id_offset = shop_id_offset + (stake - 1) * max_shop_items
+        if self.options.goal.value == Goal.option_beat_apdeck:
+            shop_region = Region("Archipelago Shop", self.player, self.multiworld)
 
             for j in range(self.options.shop_items.value):
-                location_name = self.shop_locations[id_offset + j]
-                location_id = id_offset + j
+                location_name = "AP Shop item " + str(j)
+                location_id = shop_id_offset + j
                 new_location = BalatroLocation(
                     self.player, location_name, location_id, shop_region)
-
-                # balance out shop items a bit
-                add_rule(new_location, lambda state, _require_=j:
-                state.has_from_list(list(jokers.values()), self.player, min(_require_ / 2, prog_jokers)) or
-                state.has_from_list(list(joker_bundles.values()), self.player,
-                                    _require_ / (self.options.joker_bundle_size.value * 2)))
-
                 shop_region.locations.append(new_location)
                 self.locations_set += 1
 
             self.multiworld.regions.append(shop_region)
 
-            # Take stake unlock into account here
-            menu_region.connect(shop_region, None, lambda state, _stake_=stake: can_reach_count(
-                state, get_locations_where(None, None, _stake_)))
+            menu_region.connect(shop_region, None, rule=lambda state: can_reach_count(
+            state, get_locations_where(None, None, None)))
+        else:
+            for location in balatro_location_name_to_id:
+                if str(location).startswith("Shop Item"):
+                    self.shop_locations[balatro_location_name_to_id[location]] = location
+
+            for i in [stake_to_number.get(key) for key in self.playable_stakes]:
+                stake = int(i)
+                shop_region = Region(
+                    "Shop " + number_to_stake.get(stake), self.player, self.multiworld)
+                id_offset = shop_id_offset + (stake - 1) * max_shop_items
+
+                for j in range(self.options.shop_items.value):
+                    location_name = self.shop_locations[id_offset + j]
+                    location_id = id_offset + j
+                    new_location = BalatroLocation(
+                        self.player, location_name, location_id, shop_region)
+
+                    # balance out shop items a bit
+                    add_rule(new_location, lambda state, _require_=j:
+                    state.has_from_list(list(jokers.values()), self.player, min(_require_ / 2, prog_jokers)) or
+                    state.has_from_list(list(joker_bundles.values()), self.player,
+                                        _require_ / (self.options.joker_bundle_size.value * 2)))
+
+                    shop_region.locations.append(new_location)
+                    self.locations_set += 1
+
+                self.multiworld.regions.append(shop_region)
+
+                # Take stake unlock into account here
+                menu_region.connect(shop_region, None, lambda state, _stake_=stake: can_reach_count(
+                    state, get_locations_where(None, None, _stake_)))
 
         # Consumable Pool
-        consumable_region = Region(
-            "Consumable Items", self.player, self.multiworld)
+        if self.options.goal.value != Goal.option_beat_apdeck:
+            consumable_region = Region(
+                "Consumable Items", self.player, self.multiworld)
 
-        counter = 0
-        for location in balatro_location_name_to_id:
-            if str(location).startswith("Consumable Item") and counter < self.options.ap_consumable_items.value:
-                counter += 1
-                self.consumable_locations[balatro_location_name_to_id[location]] = location
-                location_name = location
-                location_id = balatro_location_name_to_id[location]
+            counter = 0
+            for location in balatro_location_name_to_id:
+                if str(location).startswith("Consumable Item") and counter < self.options.ap_consumable_items.value:
+                    counter += 1
+                    self.consumable_locations[balatro_location_name_to_id[location]] = location
+                    location_name = location
+                    location_id = balatro_location_name_to_id[location]
 
-                new_location = BalatroLocation(
-                    self.player, location_name, location_id, consumable_region)
-                consumable_region.locations.append(new_location)
+                    new_location = BalatroLocation(
+                        self.player, location_name, location_id, consumable_region)
+                    consumable_region.locations.append(new_location)
 
-                # balance out consumable items a bit
-                add_rule(new_location, lambda state, _require_=counter:
-                state.has_from_list(list(jokers.values()), self.player, min(_require_ / 5, prog_jokers)) or
-                state.has_from_list(list(joker_bundles.values()), self.player,
-                                    _require_ / (self.options.joker_bundle_size.value * 4)))
+                    # balance out consumable items a bit
+                    add_rule(new_location, lambda state, _require_=counter:
+                    state.has_from_list(list(jokers.values()), self.player, min(_require_ / 5, prog_jokers)) or
+                    state.has_from_list(list(joker_bundles.values()), self.player,
+                                        _require_ / (self.options.joker_bundle_size.value * 4)))
 
-                self.locations_set += 1
+                    self.locations_set += 1
 
-        menu_region.connect(consumable_region, None, rule=lambda state: (state.has(
-            "Archipelago Tarot", self.player) or state.has("Archipelago Belt", self.player) or state.has(
-            "Archipelago Spectral", self.player) or
-                                                                         state.has(self.bundle_with_custom_planet,
-                                                                                   self.player) or state.has(
-                    self.bundle_with_custom_spectral, self.player) or state.has(self.bundle_with_custom_tarot,
-                                                                                self.player)) and can_reach_count(state,
-                                                                                                                  get_locations_where(
-                                                                                                                      None,
-                                                                                                                      None,
-                                                                                                                      None)))
+            menu_region.connect(consumable_region, None, rule=lambda state: (state.has(
+                "Archipelago Tarot", self.player) or state.has("Archipelago Belt", self.player) or state.has(
+                "Archipelago Spectral", self.player) or
+                                                                            state.has(self.bundle_with_custom_planet,
+                                                                                    self.player) or state.has(
+                        self.bundle_with_custom_spectral, self.player) or state.has(self.bundle_with_custom_tarot,
+                                                                                    self.player)) and can_reach_count(state,
+                                                                                                                    get_locations_where(
+                                                                                                                        None,
+                                                                                                                        None,
+                                                                                                                        None)))
 
         # Challenges
 
@@ -1397,6 +1494,10 @@ class BalatroWorld(World):
             self.multiworld.completion_condition[self.player] = lambda state: \
                 can_reach_count(state, challenge_complete_locations,
                                 self.options.number_of_challenges_for_goal.value)
+
+        elif self.options.goal.value == Goal.option_beat_apdeck:
+            self.multiworld.completion_condition[self.player] = lambda state: \
+                state.multiworld.get_location("Archipelago Deck Ante 16 White Stake Boss Blind", self.player)
 
     def fill_slot_data(self) -> Dict[str, Any]:
         return self.fill_json_data()

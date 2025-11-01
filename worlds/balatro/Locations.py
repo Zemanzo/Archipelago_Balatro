@@ -28,7 +28,8 @@ prev_id = offset
 # deck locations
 
 for deck in deck_id_to_name:
-    for ante in range(8):
+    antes = 16 if deck_id_to_name[deck] == "Archipelago Deck" else 8
+    for ante in range(antes):
         for stake in range(8):
             for blind in range(3):
                 blind_name = "Boss Blind"

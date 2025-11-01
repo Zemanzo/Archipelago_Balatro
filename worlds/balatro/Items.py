@@ -31,6 +31,7 @@ item_table: Dict[str, ItemData] = {
     "Anaglyph Deck": ItemData(offset + 13),
     "Plasma Deck": ItemData(offset + 14),
     "Erratic Deck": ItemData(offset + 15),
+    "Archipelago Deck": ItemData(offset + 711),
 
     # Jokers
     "Joker": ItemData(offset + 16),
@@ -365,7 +366,7 @@ item_table: Dict[str, ItemData] = {
     "Orange Stake": ItemData(offset + 396),
     "Gold Stake": ItemData(offset + 397),
 
-    # is stake per deck takes up ids 400 - 520 here
+    # is stake per deck used to take up ids 400 - 520 here, free now.
 
     # Joker Bundles
     "Joker Bundle 1": ItemData(offset + 521),
@@ -544,6 +545,29 @@ item_table: Dict[str, ItemData] = {
 
     "Import License": ItemData(offset + 692),
 
+    # Poker hands
+    "High Card": ItemData(offset + 693),
+    "Pair": ItemData(offset + 694),
+    "Two Pair": ItemData(offset + 695),
+    "Three of a Kind": ItemData(offset + 696),
+    "Straight": ItemData(offset + 697),
+    "Flush": ItemData(offset + 698),
+    "Full House": ItemData(offset + 699),
+    "Four of a Kind": ItemData(offset + 700),
+    "Straight Flush": ItemData(offset + 701),
+    "Five of a Kind": ItemData(offset + 702),
+    "Flush House": ItemData(offset + 703),
+    "Flush Five": ItemData(offset + 704),
+
+    # Deck progression
+    "AP Deck Cards": ItemData(offset + 705),
+    "AP Deck Interest": ItemData(offset + 706),
+    "AP Deck Money": ItemData(offset + 707),
+    "AP Deck Hand": ItemData(offset + 708),
+    "AP Deck Discard": ItemData(offset + 709),
+    "AP Deck Joker slot": ItemData(offset + 710),
+
+    # 1000+ is stake per deck
 }
 
 stake_to_number: Dict[str, int] = {
@@ -577,7 +601,7 @@ decks: Dict[int, str] = {
     data.code: item_name for item_name, data in item_table.items() if data.code and is_deck(item_name)
 }
 
-prev_id = 400
+prev_id = 1000
 for deck in decks.values():
     for stake in [key for key, _ in stake_to_number.items()]:
         item_table[str(deck) + " " + str(stake)] = ItemData(offset + prev_id)
@@ -632,7 +656,7 @@ def is_stake(item_name: str) -> bool:
 
 def is_stake_per_deck(item_name: str) -> bool:
     item_id = item_name_to_id[item_name] - offset
-    return (item_id >= 400 and item_id <= 520)
+    return (item_id >= 1000)
 
 
 def is_planet_bundle(item_name: str) -> bool:
@@ -665,6 +689,14 @@ def is_import_license(item_name: str) -> bool:
     return item_id == 692
 
 
+def is_poker_hand(item_name: str) -> bool:
+    item_id = item_name_to_id[item_name] - offset
+    return (item_id >= 693 and item_id <= 704)
+
+def is_apdeck_prog(item_name: str) -> bool:
+    item_id = item_name_to_id[item_name] - offset
+    return (item_id >= 705 and item_id <= 709)
+
 def is_progression(item_name: str) -> bool:
     return (is_deck(item_name) or
             is_joker(item_name) or
@@ -676,8 +708,8 @@ def is_progression(item_name: str) -> bool:
             is_stake_per_deck(item_name) or
             is_booster(item_name) or
             is_bundle(item_name) or
-            is_challenge_unlock(item_name) or
-            is_challenge_deck(item_name)
+            is_poker_hand(item_name) or
+            is_apdeck_prog(item_name)
             )
 
 
@@ -734,6 +766,10 @@ tarots: Dict[int, str] = {
 
 joker_bundles: Dict[int, str] = {
     data.code: item_name for item_name, data in item_table.items() if data.code and is_joker_bundle(item_name)
+}
+
+poker_hands: Dict[int, str] = {
+    data.code: item_name for item_name, data in item_table.items() if data.code and is_poker_hand(item_name)
 }
 
 item_groups = {}

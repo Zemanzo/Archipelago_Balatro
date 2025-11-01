@@ -14,6 +14,7 @@ deck_id_to_name = {
     13: "Anaglyph Deck",
     14: "Plasma Deck",
     15: "Erratic Deck",
+    16: "Archipelago Deck",
 }
 
 deck_name_to_key = {
@@ -31,7 +32,8 @@ deck_name_to_key = {
     "Painted Deck": "b_painted",
     "Anaglyph Deck": "b_anaglyph",
     "Plasma Deck": "b_plasma",
-    "Erratic Deck": "b_erratic"
+    "Erratic Deck": "b_erratic",
+    "Archipelago Deck": "b_archipelago"
 }
 
 challenge_id_to_name = {
